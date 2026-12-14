@@ -1,0 +1,56 @@
+/*
+ * Layer order first, then the theme tokens, then Astryx's pre-built component
+ * styles. Import order matters: base.css declares the cascade layers.
+ */
+@import '@astryx-svelte/core/base.css';
+@import './themes/ownlyst/ownlyst.css';
+@import '@astryx-svelte/core/astryx.css';
+
+/*
+ * Inter (body) and Sora (headings) are self-hosted locally so the interface
+ * matches the offline PDF typography without any external font requests.
+ */
+@font-face {
+	font-family: 'Inter';
+	src: url('../crates/invoice_pdf/assets/fonts/Inter-Regular.ttf') format('truetype');
+	font-weight: 400 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Inter';
+	src: url('../crates/invoice_pdf/assets/fonts/Inter-Bold.ttf') format('truetype');
+	font-weight: 600 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Sora';
+	src: url('/fonts/Sora-Regular.woff2') format('woff2');
+	font-weight: 400 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Sora';
+	src: url('/fonts/Sora-Bold.woff2') format('woff2');
+	font-weight: 600 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+html,
+body {
+	height: 100%;
+}
+
+@layer product {
+	body {
+		background-color: var(--color-background-body);
+		color: var(--color-text-primary);
+		font-family: var(--font-family-body);
+	}
+}

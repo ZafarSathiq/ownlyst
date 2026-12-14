@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "env": {
+    "browser": true,
+    "builtin": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "node_modules/**",
+    "src-tauri/target/**",
+    "src-tauri/gen/**",
+    "crates/**/target/**"
+  ],
+  "rules": {
+    "no-console": "off",
+    "unicorn/no-null": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/lib/parse.worker.ts"],
+      "env": { "worker": true, "browser": true, "builtin": true },
+      "rules": { "unicorn/require-post-message-target-origin": "off" }
+    },
+    {
+      "files": ["vite.config.ts"],
+      "env": { "node": true, "builtin": true }
+    }
+  ]
+}
