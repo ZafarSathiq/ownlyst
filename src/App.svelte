@@ -20,6 +20,8 @@
 		ProgressBar,
 		SegmentedControl,
 		SegmentedControlItem,
+		Selector,
+		StackItem,
 		StatusDot,
 		Switch,
 		Text,
@@ -34,15 +36,75 @@
 	import type { ParseSummary } from './lib/protocol';
 	import { parseInWorker } from './lib/worker-client';
 	import InvoiceBuilder from './lib/InvoiceBuilder.svelte';
-	import { ownlystTheme } from './themes/ownlyst';
+	import {
+		ASTRYX_THEMES,
+		ASTRYX_THEME_OPTIONS,
+		DEFAULT_THEME_ID,
+		getAstryxTheme,
+		type AstryxThemeId,
+	} from './themes';
 
 	type View = 'markdown' | 'text' | 'json';
 	type ModelTier = 'full' | 'latin';
 	type Page = 'parse' | 'invoice';
 
+	const THEME_STORAGE_KEY = 'ownlyst:astryx-theme';
+	const MODE_STORAGE_KEY = 'ownlyst:theme-mode';
+
+	function readStoredThemeId(): AstryxThemeId {
+		if (typeof window === 'undefined') return DEFAULT_THEME_ID;
+		try {
+			const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+			return ASTRYX_THEMES.some((entry) => entry.id === saved)
+				? (saved as AstryxThemeId)
+				: DEFAULT_THEME_ID;
+		} catch {
+			return DEFAULT_THEME_ID;
+		}
+	}
+
+	function readStoredThemeMode(): ThemeMode {
+		if (typeof window === 'undefined') return 'system';
+		try {
+			const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
+			return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
+		} catch {
+			return 'system';
+		}
+	}
+
 	let page = $state<Page>('parse');
-	let themeMode = $state<ThemeMode>('system');
+	let themeId = $state<AstryxThemeId>(readStoredThemeId());
+	let themeMode = $state<ThemeMode>(readStoredThemeMode());
+	const activeTheme = $derived(getAstryxTheme(themeId));
+	const effectiveThemeMode = $derived<ThemeMode>(
+		activeTheme.supportsLightMode ? themeMode : 'dark',
+	);
 	const isStacked = useMediaQuery(() => '(max-width: 900px)');
+	const isCompactHeader = useMediaQuery(() => '(max-width: 680px)');
+
+	function setThemeId(next: string) {
+		const entry = getAstryxTheme(next);
+		themeId = entry.id;
+		if (typeof window !== 'undefined') {
+			try {
+				window.localStorage.setItem(THEME_STORAGE_KEY, entry.id);
+			} catch {
+				// Ignore storage failures in restricted browser contexts.
+			}
+		}
+	}
+
+	function setThemeMode(next: ThemeMode) {
+		themeMode = next;
+		if (typeof window !== 'undefined') {
+			try {
+				window.localStorage.setItem(MODE_STORAGE_KEY, next);
+			} catch {
+				// Ignore storage failures in restricted browser contexts.
+			}
+		}
+	}
 
 	let file = $state<File | null>(null);
 	let tier = $state<ModelTier>('full');
@@ -155,27 +217,51 @@
 	<NavIcon icon={brandIcon} />
 {/snippet}
 
-<Theme theme={ownlystTheme} mode={themeMode}>
+<Theme theme={activeTheme.theme} mode={effectiveThemeMode}>
 	<AppShell height="fill" contentPadding={5} variant="wash">
 		{#snippet topNav()}
 			<TopNav label="Application">
 				{#snippet heading()}
-					<TopNavHeading heading="Ownlyst" subheading="On-device suite" logo={brandLogo} />
+					<TopNavHeading
+						heading="Ownlyst"
+						subheading={isCompactHeader.matches ? undefined : 'On-device suite'}
+						logo={brandLogo}
+					/>
 				{/snippet}
 				{#snippet endContent()}
-					<HStack gap={3} align="center" wrap="wrap">
+					<HStack gap={isCompactHeader.matches ? 2 : 3} align="center">
 						<HStack gap={1.5} align="center">
 							<StatusDot variant="success" label="On-device · LiteParse + OCRia-nano 1.5" />
-							<Text type="supporting" color="secondary">On-device</Text>
+							{#if !isCompactHeader.matches}
+								<Text type="supporting" color="secondary">On-device</Text>
+							{/if}
 						</HStack>
+						<Selector
+							label="Theme"
+							isLabelHidden
+							size="sm"
+							width={isCompactHeader.matches ? 124 : 148}
+							placement="below"
+							options={ASTRYX_THEME_OPTIONS}
+							value={themeId}
+							onChange={setThemeId}
+						/>
 						<SegmentedControl
 							label="Color mode"
-							value={themeMode}
-							onChange={(value) => (themeMode = value as ThemeMode)}
+							value={effectiveThemeMode}
+							onChange={(value) => setThemeMode(value as ThemeMode)}
 							size="sm"
 						>
-							<SegmentedControlItem value="system" label="Auto" />
-							<SegmentedControlItem value="light" label="Light" />
+							<SegmentedControlItem
+								value="system"
+								label="Auto"
+								isDisabled={!activeTheme.supportsLightMode}
+							/>
+							<SegmentedControlItem
+								value="light"
+								label="Light"
+								isDisabled={!activeTheme.supportsLightMode}
+							/>
 							<SegmentedControlItem value="dark" label="Dark" />
 						</SegmentedControl>
 					</HStack>
@@ -322,33 +408,37 @@
 
 									{#if result}
 										<HStack hAlign="between" align="center" wrap="wrap" gap={2}>
-											<Text type="supporting" color="secondary" maxLines={1} hasTruncateTooltip>
-												{fileName}
-											</Text>
-											<HStack gap={2} wrap="wrap">
-												<SegmentedControl
-													label="Output format"
-													value={view}
-													onChange={(value) => (view = value as View)}
-													size="sm"
-												>
-													<SegmentedControlItem value="markdown" label="Markdown" />
-													<SegmentedControlItem value="text" label="Text" />
-													<SegmentedControlItem value="json" label="JSON" />
-												</SegmentedControl>
-												<Button
-													label={copied ? 'Copied' : 'Copy'}
-													variant="secondary"
-													size="sm"
-													onclick={copyOutput}
-												/>
-												<Button
-													label="Download"
-													variant="secondary"
-													size="sm"
-													onclick={downloadOutput}
-												/>
-											</HStack>
+											<StackItem size={isCompactHeader.matches ? undefined : 'fill'}>
+												<Text type="supporting" color="secondary" maxLines={1} hasTruncateTooltip>
+													{fileName}
+												</Text>
+											</StackItem>
+											<StackItem>
+												<HStack gap={2} wrap="wrap">
+													<SegmentedControl
+														label="Output format"
+														value={view}
+														onChange={(value) => (view = value as View)}
+														size="sm"
+													>
+														<SegmentedControlItem value="markdown" label="Markdown" />
+														<SegmentedControlItem value="text" label="Text" />
+														<SegmentedControlItem value="json" label="JSON" />
+													</SegmentedControl>
+													<Button
+														label={copied ? 'Copied' : 'Copy'}
+														variant="secondary"
+														size="sm"
+														onclick={copyOutput}
+													/>
+													<Button
+														label="Download"
+														variant="secondary"
+														size="sm"
+														onclick={downloadOutput}
+													/>
+												</HStack>
+											</StackItem>
 										</HStack>
 
 										<VStack height={520} isScrollable width="100%">

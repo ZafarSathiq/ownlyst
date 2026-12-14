@@ -4,6 +4,14 @@
  */
 @import '@astryx-svelte/core/base.css';
 @import './themes/ownlyst/ownlyst.css';
+@import '@astryx-svelte/theme-neutral/theme.css';
+@import './themes/stone/stone.css';
+@import './themes/matcha/matcha.css';
+@import './themes/butter/butter.css';
+@import './themes/chocolate/chocolate.css';
+@import './themes/liquid-glass/liquid-glass.css';
+@import './themes/gothic/gothic.css';
+@import './themes/y2k/y2k.css';
 @import '@astryx-svelte/core/astryx.css';
 
 /*
