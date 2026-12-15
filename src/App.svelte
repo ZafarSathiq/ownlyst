@@ -33,6 +33,7 @@
 		type ThemeMode,
 	} from '@astryx-svelte/core';
 
+	import { saveExportFile } from './lib/android-bridge';
 	import type { ParseSummary } from './lib/protocol';
 	import { parseInWorker } from './lib/worker-client';
 	import InvoiceBuilder from './lib/InvoiceBuilder.svelte';
@@ -116,6 +117,7 @@
 	let result = $state<ParseSummary | null>(null);
 	let progress = $state<{ done: number; total: number | null } | null>(null);
 	let copied = $state(false);
+	let savedNotice = $state<string | null>(null);
 
 	const accept = '.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp,.gif,.svg,application/pdf,image/*';
 
@@ -183,12 +185,12 @@
 		const extension = view === 'markdown' ? 'md' : view === 'json' ? 'json' : 'txt';
 		const type =
 			view === 'markdown' ? 'text/markdown' : view === 'json' ? 'application/json' : 'text/plain';
-		const url = URL.createObjectURL(new Blob([text], { type }));
-		const anchor = document.createElement('a');
-		anchor.href = url;
-		anchor.download = `${baseName}.${extension}`;
-		anchor.click();
-		URL.revokeObjectURL(url);
+		try {
+			const { location } = saveExportFile(`${baseName}.${extension}`, type, text);
+			savedNotice = location;
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		}
 	}
 
 	function formatDuration(ms: number) {
@@ -302,6 +304,16 @@
 							description={error}
 							isDismissable
 							onDismiss={() => (error = null)}
+						/>
+					{/if}
+
+					{#if savedNotice}
+						<Banner
+							status="success"
+							title="Export saved"
+							description={`Saved to ${savedNotice}`}
+							isDismissable
+							onDismiss={() => (savedNotice = null)}
 						/>
 					{/if}
 

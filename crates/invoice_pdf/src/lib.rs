@@ -190,14 +190,14 @@ fn validate_asset_path(path: &str) -> Result<(), String> {
 }
 
 /// Compiles structured invoice data plus optional virtual assets (for example
-/// `qr.svg`) into PDF bytes.
+/// `qr.svg`) into a paged Typst document.
 ///
 /// The QR block is only drawn when `has_qr` is set **and** a `qr.svg` asset was
 /// supplied; this keeps a missing image from turning into a compile error.
-pub fn build_invoice_pdf(
+fn compile_invoice_document(
     invoice: &InvoiceData,
     assets: HashMap<String, Vec<u8>>,
-) -> Result<Vec<u8>, String> {
+) -> Result<PagedDocument, String> {
     validate(invoice)?;
     for path in assets.keys() {
         validate_asset_path(path)?;
@@ -210,7 +210,7 @@ pub fn build_invoice_pdf(
     let world = InvoiceWorld::new(json, assets);
 
     let compiled = typst::compile::<PagedDocument>(&world);
-    let document = compiled.output.map_err(|errors| {
+    compiled.output.map_err(|errors| {
         let source = world.source(world.main()).ok();
         errors
             .into_iter()
@@ -247,8 +247,16 @@ pub fn build_invoice_pdf(
             })
             .collect::<Vec<_>>()
             .join("; ")
-    })?;
+    })
+}
 
+/// Compiles structured invoice data plus optional virtual assets (for example
+/// `qr.svg`) into PDF bytes.
+pub fn build_invoice_pdf(
+    invoice: &InvoiceData,
+    assets: HashMap<String, Vec<u8>>,
+) -> Result<Vec<u8>, String> {
+    let document = compile_invoice_document(invoice, assets)?;
     typst_pdf::pdf(&document, &PdfOptions::default()).map_err(|errors| {
         errors
             .into_iter()
@@ -256,6 +264,16 @@ pub fn build_invoice_pdf(
             .collect::<Vec<_>>()
             .join("; ")
     })
+}
+
+/// Compiles structured invoice data into per-page SVG strings for environments
+/// (such as Android WebView) without an inline PDF viewer.
+pub fn build_invoice_svg_pages(
+    invoice: &InvoiceData,
+    assets: HashMap<String, Vec<u8>>,
+) -> Result<Vec<String>, String> {
+    let document = compile_invoice_document(invoice, assets)?;
+    Ok(document.pages.iter().map(typst_svg::svg).collect())
 }
 
 #[cfg(feature = "wasm")]
@@ -352,5 +370,12 @@ mod tests {
         let invoice = sample();
         let assets = HashMap::from([("../secret".to_string(), Vec::new())]);
         assert!(build_invoice_pdf(&invoice, assets).is_err());
+    }
+
+    #[test]
+    fn renders_svg_preview_pages() {
+        let pages = build_invoice_svg_pages(&sample(), HashMap::new()).expect("compiles svg");
+        assert!(!pages.is_empty(), "expected at least one SVG page");
+        assert!(pages[0].contains("<svg"), "expected SVG markup");
     }
 }

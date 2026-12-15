@@ -6,6 +6,20 @@ dist/
 src-tauri/target/
 target/
 
+# Tauri / Android generated artifacts
+# (src-tauri/gen/android is tracked: it carries the custom OwnlystAndroid bridge;
+# gradle caches and build outputs inside it are ignored by its own .gitignore files)
+src-tauri/gen/schemas/
+.gradle/
+.cxx/
+local.properties
+key.properties
+keystore.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+
 # Vite / tooling caches
 .tmp-astryx/
 .vite/
