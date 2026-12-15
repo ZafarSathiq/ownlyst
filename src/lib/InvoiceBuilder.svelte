@@ -16,7 +16,14 @@
 		TextInput,
 		VStack,
 	} from '@astryx-svelte/core';
+	import { onDestroy } from 'svelte';
 	import QRCode from 'qrcode';
+	import {
+		hasAndroidBridge,
+		isAndroidDevice,
+		saveExportFile,
+		shareExportFile,
+	} from './android-bridge';
 	import {
 		emptyItem,
 		invoiceTotals,
@@ -26,14 +33,84 @@
 		type InvoiceData,
 	} from './invoice';
 
-	const invoice = $state<InvoiceData>(sampleInvoice());
-	let qrUri = $state('https://pay.example.com/inv/INV-2026-0042');
+	const DRAFT_STORAGE_KEY = 'ownlyst:invoice-draft';
+	const DEFAULT_QR_URI = 'https://pay.example.com/inv/INV-2026-0042';
+
+	function readStoredDraft(): { invoice: InvoiceData; qrUri: string } {
+		const fallback = { invoice: sampleInvoice(), qrUri: DEFAULT_QR_URI };
+		if (typeof window === 'undefined') return fallback;
+		try {
+			const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+			if (!raw) return fallback;
+			const parsed = JSON.parse(raw) as Partial<{ invoice: InvoiceData; qrUri: string }>;
+			if (
+				!parsed.invoice ||
+				typeof parsed.invoice.seller_name !== 'string' ||
+				!Array.isArray(parsed.invoice.items) ||
+				parsed.invoice.items.length === 0
+			) {
+				return fallback;
+			}
+			return {
+				invoice: { ...fallback.invoice, ...parsed.invoice },
+				qrUri: typeof parsed.qrUri === 'string' ? parsed.qrUri : DEFAULT_QR_URI,
+			};
+		} catch {
+			return fallback;
+		}
+	}
+
+	const initialDraft = readStoredDraft();
+	let invoice = $state<InvoiceData>(initialDraft.invoice);
+	let qrUri = $state(initialDraft.qrUri);
+
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		try {
+			window.localStorage.setItem(
+				DRAFT_STORAGE_KEY,
+				JSON.stringify({ invoice: $state.snapshot(invoice), qrUri }),
+			);
+		} catch {
+			// Ignore storage quota or private-mode failures.
+		}
+	});
+
+	function resetDraft() {
+		invoice = sampleInvoice();
+		qrUri = DEFAULT_QR_URI;
+		revokePreviewUrls();
+		pdfBytes = null;
+		savedLocation = null;
+		error = null;
+	}
 
 	let pdfUrl = $state<string | null>(null);
+	let pdfBytes = $state<Uint8Array | null>(null);
+	let previewSvgUrls = $state<string[]>([]);
+	let savedLocation = $state<string | null>(null);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 
+	const androidMode = isAndroidDevice();
+	const canShare = hasAndroidBridge();
 	const totals = $derived(invoiceTotals(invoice));
+	const pdfFileName = $derived(
+		`${invoice.invoice_number.replace(/[^A-Za-z0-9._-]+/g, '-') || 'invoice'}.pdf`,
+	);
+
+	function revokePreviewUrls() {
+		if (pdfUrl) {
+			URL.revokeObjectURL(pdfUrl);
+			pdfUrl = null;
+		}
+		for (const url of previewSvgUrls) {
+			URL.revokeObjectURL(url);
+		}
+		previewSvgUrls = [];
+	}
+
+	onDestroy(revokePreviewUrls);
 
 	function isTauri() {
 		return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -71,11 +148,20 @@
 				});
 			}
 
+			const snapshot = $state.snapshot(invoice);
 			const { invoke } = await import('@tauri-apps/api/core');
-			const result = await invoke<ArrayBuffer | Uint8Array | number[]>('generate_invoice', {
-				invoice: $state.snapshot(invoice),
-				qrSvg,
-			});
+			const [result, svgPages] = await Promise.all([
+				invoke<ArrayBuffer | Uint8Array | number[]>('generate_invoice', {
+					invoice: snapshot,
+					qrSvg,
+				}),
+				androidMode
+					? invoke<string[]>('generate_invoice_preview', {
+							invoice: snapshot,
+							qrSvg,
+						})
+					: Promise.resolve<string[]>([]),
+			]);
 
 			const bytes =
 				result instanceof ArrayBuffer
@@ -90,8 +176,13 @@
 					type: 'application/pdf',
 				},
 			);
-			if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+			revokePreviewUrls();
+			pdfBytes = bytes;
 			pdfUrl = URL.createObjectURL(blob);
+			previewSvgUrls = svgPages.map((svg) =>
+				URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })),
+			);
+			savedLocation = null;
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : String(cause);
 		} finally {
@@ -100,11 +191,24 @@
 	}
 
 	function downloadPdf() {
-		if (!pdfUrl) return;
-		const anchor = document.createElement('a');
-		anchor.href = pdfUrl;
-		anchor.download = `${invoice.invoice_number.replace(/[^A-Za-z0-9._-]+/g, '-')}.pdf`;
-		anchor.click();
+		if (!pdfBytes) return;
+		error = null;
+		try {
+			const { location } = saveExportFile(pdfFileName, 'application/pdf', pdfBytes);
+			savedLocation = location;
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		}
+	}
+
+	function sharePdf() {
+		if (!pdfBytes) return;
+		error = null;
+		try {
+			shareExportFile(pdfFileName, 'application/pdf', pdfBytes);
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		}
 	}
 </script>
 
@@ -313,7 +417,16 @@
 		{#if pdfUrl}
 			<Badge variant="success" label="PDF ready" />
 		{/if}
-		<Button label="Download PDF" variant="secondary" isDisabled={!pdfUrl} onclick={downloadPdf} />
+		<Button label="Reset sample" variant="ghost" size="sm" isDisabled={busy} onclick={resetDraft} />
+		{#if canShare}
+			<Button label="Share PDF" variant="secondary" isDisabled={!pdfBytes} onclick={sharePdf} />
+		{/if}
+		<Button
+			label={androidMode ? 'Save PDF' : 'Download PDF'}
+			variant="secondary"
+			isDisabled={!pdfBytes}
+			onclick={downloadPdf}
+		/>
 		<Button
 			label={busy ? 'Compiling…' : 'Generate PDF'}
 			variant="primary"
@@ -322,12 +435,34 @@
 		/>
 	</HStack>
 
+	{#if savedLocation}
+		<Banner
+			status="success"
+			title="Invoice PDF saved"
+			description={`Saved to ${savedLocation}`}
+			isDismissable
+			onDismiss={() => (savedLocation = null)}
+		/>
+	{/if}
+
 	{#if pdfUrl}
 		<Card padding={5} elevation="low">
 			<VStack gap={3}>
 				<Heading level={2}>Preview</Heading>
 				<Divider isFullBleed />
-				<iframe title="Invoice PDF preview" src={pdfUrl} width="100%" height={760}></iframe>
+				{#if previewSvgUrls.length > 0}
+					<VStack gap={3} width="100%">
+						{#each previewSvgUrls as pageUrl, index}
+							<img
+								src={pageUrl}
+								alt={`Invoice page ${index + 1}`}
+								style="width: 100%; height: auto; display: block; border-radius: var(--radius-element); border: var(--border-width) solid var(--color-border);"
+							/>
+						{/each}
+					</VStack>
+				{:else}
+					<iframe title="Invoice PDF preview" src={pdfUrl} width="100%" height={760}></iframe>
+				{/if}
 			</VStack>
 		</Card>
 	{/if}

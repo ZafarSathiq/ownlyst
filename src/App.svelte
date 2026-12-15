@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import {
 		AppShell,
 		Badge,
@@ -33,6 +34,13 @@
 		type ThemeMode,
 	} from '@astryx-svelte/core';
 
+	import {
+		consumeIncomingAndroidFile,
+		copyTextToClipboard,
+		isAndroidDevice,
+		saveExportFile,
+		setAndroidBackIntercept,
+	} from './lib/android-bridge';
 	import type { ParseSummary } from './lib/protocol';
 	import { parseInWorker } from './lib/worker-client';
 	import InvoiceBuilder from './lib/InvoiceBuilder.svelte';
@@ -82,6 +90,7 @@
 	);
 	const isStacked = useMediaQuery(() => '(max-width: 900px)');
 	const isCompactHeader = useMediaQuery(() => '(max-width: 680px)');
+	const isNarrowHeader = useMediaQuery(() => '(max-width: 480px)');
 
 	function setThemeId(next: string) {
 		const entry = getAstryxTheme(next);
@@ -106,9 +115,10 @@
 		}
 	}
 
+	const androidMode = isAndroidDevice();
 	let file = $state<File | null>(null);
-	let tier = $state<ModelTier>('full');
-	let layout = $state(true);
+	let tier = $state<ModelTier>(androidMode ? 'latin' : 'full');
+	let layout = $state(!androidMode);
 	let view = $state<View>('markdown');
 	let busy = $state(false);
 	let status = $state('');
@@ -116,6 +126,8 @@
 	let result = $state<ParseSummary | null>(null);
 	let progress = $state<{ done: number; total: number | null } | null>(null);
 	let copied = $state(false);
+	let savedNotice = $state<string | null>(null);
+	let cameraInput = $state<HTMLInputElement | null>(null);
 
 	const accept = '.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp,.gif,.svg,application/pdf,image/*';
 
@@ -128,7 +140,51 @@
 		error = null;
 		progress = null;
 		status = '';
+		savedNotice = null;
 	}
+
+	function onCameraChange(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const captured = input.files?.[0] ?? null;
+		input.value = '';
+		if (captured) {
+			onFiles(captured);
+		}
+	}
+
+	function handleIncomingAndroidFile() {
+		try {
+			const incoming = consumeIncomingAndroidFile();
+			if (!incoming) return;
+			page = 'parse';
+			onFiles(incoming);
+			void runParse();
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		}
+	}
+
+	function onAndroidBack() {
+		if (page === 'invoice') {
+			page = 'parse';
+		}
+	}
+
+	$effect(() => {
+		setAndroidBackIntercept(page === 'invoice');
+	});
+
+	onMount(() => {
+		handleIncomingAndroidFile();
+
+		window.addEventListener('ownlyst:open-file', handleIncomingAndroidFile);
+		window.addEventListener('ownlyst:back', onAndroidBack);
+		return () => {
+			setAndroidBackIntercept(false);
+			window.removeEventListener('ownlyst:open-file', handleIncomingAndroidFile);
+			window.removeEventListener('ownlyst:back', onAndroidBack);
+		};
+	});
 
 	async function runParse() {
 		if (!file || busy) return;
@@ -138,6 +194,7 @@
 		progress = null;
 		status = 'Reading the file…';
 		copied = false;
+		savedNotice = null;
 
 		try {
 			const bytes = await file.arrayBuffer();
@@ -148,6 +205,8 @@
 					latinOnly: tier === 'latin',
 					layout: tier === 'latin' ? false : layout,
 					dpi: 150,
+					numWorkers: androidMode ? 1 : 2,
+					batchSize: androidMode ? 5 : 15,
 				},
 				{
 					onStatus: (message) => (status = message),
@@ -168,7 +227,7 @@
 		const text =
 			view === 'markdown' ? result.markdown : view === 'json' ? result.json : result.text;
 		try {
-			await navigator.clipboard.writeText(text);
+			await copyTextToClipboard(text);
 			copied = true;
 			setTimeout(() => (copied = false), 2000);
 		} catch {
@@ -183,12 +242,12 @@
 		const extension = view === 'markdown' ? 'md' : view === 'json' ? 'json' : 'txt';
 		const type =
 			view === 'markdown' ? 'text/markdown' : view === 'json' ? 'application/json' : 'text/plain';
-		const url = URL.createObjectURL(new Blob([text], { type }));
-		const anchor = document.createElement('a');
-		anchor.href = url;
-		anchor.download = `${baseName}.${extension}`;
-		anchor.click();
-		URL.revokeObjectURL(url);
+		try {
+			const { location } = saveExportFile(`${baseName}.${extension}`, type, text);
+			savedNotice = location;
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : String(cause);
+		}
 	}
 
 	function formatDuration(ms: number) {
@@ -229,18 +288,23 @@
 					/>
 				{/snippet}
 				{#snippet endContent()}
-					<HStack gap={isCompactHeader.matches ? 2 : 3} align="center">
-						<HStack gap={1.5} align="center">
-							<StatusDot variant="success" label="On-device · LiteParse + OCRia-nano 1.5" />
-							{#if !isCompactHeader.matches}
-								<Text type="supporting" color="secondary">On-device</Text>
-							{/if}
-						</HStack>
+					<HStack
+						gap={isNarrowHeader.matches ? 1.5 : isCompactHeader.matches ? 2 : 3}
+						align="center"
+					>
+						{#if !isNarrowHeader.matches}
+							<HStack gap={1.5} align="center">
+								<StatusDot variant="success" label="On-device · LiteParse + OCRia-nano 1.5" />
+								{#if !isCompactHeader.matches}
+									<Text type="supporting" color="secondary">On-device</Text>
+								{/if}
+							</HStack>
+						{/if}
 						<Selector
 							label="Theme"
 							isLabelHidden
 							size="sm"
-							width={isCompactHeader.matches ? 124 : 148}
+							width={isNarrowHeader.matches ? 104 : isCompactHeader.matches ? 124 : 148}
 							placement="below"
 							options={ASTRYX_THEME_OPTIONS}
 							value={themeId}
@@ -305,6 +369,16 @@
 						/>
 					{/if}
 
+					{#if savedNotice}
+						<Banner
+							status="success"
+							title="Export saved"
+							description={`Saved to ${savedNotice}`}
+							isDismissable
+							onDismiss={() => (savedNotice = null)}
+						/>
+					{/if}
+
 					<Grid columns={isStacked.matches ? 1 : 12} gap={5} align="start">
 						<GridSpan columns={isStacked.matches ? 1 : 5}>
 							<Card padding={5} elevation="low">
@@ -327,6 +401,23 @@
 											onChange={onFiles}
 											isDisabled={busy}
 										/>
+										{#if androidMode}
+											<input
+												hidden
+												bind:this={cameraInput}
+												type="file"
+												accept="image/*"
+												capture="environment"
+												onchange={onCameraChange}
+											/>
+											<Button
+												label="Scan with camera"
+												variant="secondary"
+												width="100%"
+												isDisabled={busy}
+												onclick={() => cameraInput?.click()}
+											/>
+										{/if}
 									</VStack>
 
 									<Divider isFullBleed />
@@ -347,9 +438,8 @@
 											<SegmentedControlItem value="latin" label="Fast (7 MB)" />
 										</SegmentedControl>
 										<Text type="supporting" color="secondary">
-											Full downloads every script recognizer plus LayoutNet; Fast keeps the Latin
-											recognizer and skips table reconstruction. Downloads are cached after the
-											first run.
+											Full downloads every script recognizer plus LayoutNet; Fast uses the bundled
+											offline Latin recognizer and skips table reconstruction.
 										</Text>
 										<Switch
 											label="Layout & tables"

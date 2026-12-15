@@ -5,6 +5,7 @@
 // Sora for the document, Inter as a glyph fallback.
 #set page(
   paper: "a4",
+  fill: white,
   margin: (x: 18mm, top: 16mm, bottom: 18mm),
   footer: [
     #set text(size: 7pt, fill: rgb("#9ca3af"))

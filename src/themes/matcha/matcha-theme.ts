@@ -51,13 +51,14 @@ export const matchaTheme = defineTheme({
 		// base 16 / ratio 1.25 — aligned with the other themes' geometric scale.
 		scale: { base: 16, ratio: 1.25 },
 		body: {
-			family: 'DM Sans',
+			family: 'Sora',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		heading: {
-			family: 'Playwrite US Trad',
-			fallbacks: 'Georgia, "Times New Roman", Times, serif',
+			family: 'Sora',
+			fallbacks:
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		code: {
 			family: 'JetBrains Mono',

@@ -1,17 +1,16 @@
 import type { SelectorOptionData } from '@astryx-svelte/core';
 import type { DefinedTheme } from '@astryx-svelte/core/theme';
-import { neutralIconRegistry, neutralTheme } from '@astryx-svelte/theme-neutral';
+import { neutralIconRegistry } from '@astryx-svelte/theme-neutral';
 import { butterTheme } from './butter/butter';
 import { chocolateTheme } from './chocolate/chocolate';
 import { gothicTheme } from './gothic/gothic';
 import { liquidGlassTheme } from './liquid-glass/liquid-glass';
 import { matchaTheme } from './matcha/matcha';
-import { ownlystTheme } from './ownlyst';
+import { neutralTheme } from './neutral';
 import { stoneTheme } from './stone/stone';
 import { y2kTheme } from './y2k/y2k';
 
 export type AstryxThemeId =
-	| 'ownlyst'
 	| 'neutral'
 	| 'stone'
 	| 'matcha'
@@ -34,20 +33,13 @@ const withIcons = (theme: DefinedTheme): DefinedTheme => ({
 	icons: neutralIconRegistry,
 });
 
-export const DEFAULT_THEME_ID: AstryxThemeId = 'ownlyst';
+export const DEFAULT_THEME_ID: AstryxThemeId = 'neutral';
 
 export const ASTRYX_THEMES: readonly AstryxThemeEntry[] = [
 	{
-		id: 'ownlyst',
-		label: 'Ownlyst',
-		description: 'Elevated Neutral · Inter & Sora',
-		theme: ownlystTheme,
-		supportsLightMode: true,
-	},
-	{
 		id: 'neutral',
 		label: 'Neutral',
-		description: 'Default Astryx system look',
+		description: 'Elevated Neutral · Sora',
 		theme: neutralTheme,
 		supportsLightMode: true,
 	},

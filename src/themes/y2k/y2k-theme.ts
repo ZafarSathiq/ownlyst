@@ -41,14 +41,14 @@ export const y2kTheme = defineTheme({
 	typography: {
 		scale: { base: 16, ratio: 1.25 },
 		body: {
-			family: 'Poppins',
+			family: 'Sora',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		heading: {
-			family: 'Poppins',
+			family: 'Sora',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		code: {
 			family: 'JetBrains Mono',
@@ -219,20 +219,6 @@ export const y2kTheme = defineTheme({
 	},
 
 	components: {
-		// Display sizes use a Crimson Text serif, distinct from the Poppins
-		// used for body/headings.
-		text: {
-			'type:display-1': {
-				fontFamily: '"Crimson Text", Georgia, "Times New Roman", Times, serif',
-			},
-			'type:display-2': {
-				fontFamily: '"Crimson Text", Georgia, "Times New Roman", Times, serif',
-			},
-			'type:display-3': {
-				fontFamily: '"Crimson Text", Georgia, "Times New Roman", Times, serif',
-			},
-		},
-
 		// TopNav items: drop the pill background on the selected state and rely on
 		// weight + primary text color for emphasis. Hover/active keep the neutral
 		// overlay from the base styles.

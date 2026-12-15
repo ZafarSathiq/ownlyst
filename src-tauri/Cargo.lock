@@ -2087,6 +2087,7 @@ dependencies = [
  "serde_json",
  "typst",
  "typst-pdf",
+ "typst-svg",
 ]
 
 [[package]]

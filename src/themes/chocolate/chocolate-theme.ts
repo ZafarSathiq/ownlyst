@@ -46,13 +46,14 @@ export const chocolateTheme = defineTheme({
 	typography: {
 		scale: { base: 14, ratio: 1.2 },
 		body: {
-			family: 'Albert Sans',
+			family: 'Sora',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		heading: {
-			family: 'Fraunces',
-			fallbacks: 'Georgia, "Times New Roman", Times, serif',
+			family: 'Sora',
+			fallbacks:
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 			weights: { 3: 'bold', 4: 'bold' },
 		},
 		code: {

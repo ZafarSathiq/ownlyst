@@ -229,16 +229,14 @@ export const liquidGlassTheme = defineTheme({
 	typography: {
 		scale: { base: 15, ratio: 1.2 },
 		body: {
-			family: '-apple-system',
+			family: 'Sora',
 			fallbacks:
-				'BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", Roboto, ' +
-				'Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		heading: {
-			family: '-apple-system',
+			family: 'Sora',
 			fallbacks:
-				'BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable", "Segoe UI", Roboto, ' +
-				'Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 			// SF Display's optical sizes want more weight at headline sizes and less
 			// at the small end, which is how macOS itself sets titles.
 			weights: { 1: 'bold', 2: 'bold', 3: 'semibold', 4: 'semibold' },

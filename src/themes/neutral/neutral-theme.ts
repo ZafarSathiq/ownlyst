@@ -1,15 +1,15 @@
 import { defineTheme } from '@astryx-svelte/core/theme/define';
-import { neutralTheme } from '@astryx-svelte/theme-neutral/tokens';
+import { neutralTheme as baseNeutralTheme } from '@astryx-svelte/theme-neutral/tokens';
 
-export const ownlystTheme = defineTheme({
-	name: 'ownlyst',
-	extends: neutralTheme,
+export const neutralTheme = defineTheme({
+	name: 'neutral',
+	extends: baseNeutralTheme,
 	typography: {
 		scale: { base: 14, ratio: 1.2 },
 		body: {
-			family: 'Inter',
+			family: 'Sora',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		heading: {
 			family: 'Sora',

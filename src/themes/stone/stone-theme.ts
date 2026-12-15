@@ -70,12 +70,12 @@ export const stoneTheme = defineTheme({
 		body: {
 			family: 'Figtree',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
 		heading: {
-			family: 'Montserrat',
+			family: 'Figtree',
 			fallbacks:
-				'"Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 			weights: { 3: 'bold', 4: 'bold' },
 		},
 		code: {

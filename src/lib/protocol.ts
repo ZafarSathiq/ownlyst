@@ -7,6 +7,10 @@ export interface ParseOptions {
 	layout: boolean;
 	/** Render DPI for OCR rasters. */
 	dpi: number;
+	/** Concurrent OCR raster workers (keep 1 on memory-constrained mobile WebViews). */
+	numWorkers?: number;
+	/** Page batch size when parsing multi-page PDFs with bounded memory. */
+	batchSize?: number;
 }
 
 export interface ParseRequest {

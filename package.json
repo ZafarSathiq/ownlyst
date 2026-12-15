@@ -34,5 +34,12 @@
     "oxlint": "^1.98.0",
     "svelte-check": "^4.8.0",
     "typescript": "^6.0.3"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "22.24.0",
+      "onFail": "download"
+    }
   }
 }

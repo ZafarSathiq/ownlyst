@@ -55,16 +55,14 @@ export const gothicTheme = defineTheme({
 		// display sizes read large enough to carry the theme.
 		scale: { base: 16, ratio: 1.25 },
 		body: {
-			family: 'Fustat',
+			family: 'Sora',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		},
-		// Headings (h1-h6) use Fustat to match the body — Manufacturing Consent
-		// is reserved for display sizes only (see component overrides below).
 		heading: {
-			family: 'Fustat',
+			family: 'Sora',
 			fallbacks:
-				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+				'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 			weights: { 3: 'bold', 4: 'bold' },
 		},
 		code: {
@@ -368,20 +366,6 @@ export const gothicTheme = defineTheme({
 		field: {
 			base: {
 				borderRadius: 'var(--radius-element)',
-			},
-		},
-
-		// Display sizes use Manufacturing Consent — the signature gothic
-		// display font, reserved for hero/marketing-scale text only.
-		text: {
-			'type:display-1': {
-				fontFamily: '"Manufacturing Consent", "UnifrakturMaguntia", "Old English Text MT", serif',
-			},
-			'type:display-2': {
-				fontFamily: '"Manufacturing Consent", "UnifrakturMaguntia", "Old English Text MT", serif',
-			},
-			'type:display-3': {
-				fontFamily: '"Manufacturing Consent", "UnifrakturMaguntia", "Old English Text MT", serif',
 			},
 		},
 	},
